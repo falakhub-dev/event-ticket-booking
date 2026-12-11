@@ -1,12 +1,19 @@
-
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.core.security import (
+    create_access_token,
+    hash_password,
+    verify_password
+)
 from app.models.user import User
-from app.schemas.auth import RegisterRequest
+from app.schemas.auth import LoginRequest, RegisterRequest
 
 
 class EmailAlreadyRegistered(Exception):
+    pass
+
+
+class InvalidCredentials(Exception):
     pass
 
 
@@ -31,3 +38,15 @@ class AuthService:
         self.db.refresh(user)
 
         return user
+
+    def login(self, data: LoginRequest) -> str:
+        email = str(data.email).lower()
+
+        user = self.db.query(User).filter(User.email == email).first()
+
+        if not user or not verify_password(
+            data.password, user.password_hash
+        ):
+            raise InvalidCredentials()
+
+        return create_access_token(user.id, user.role)
