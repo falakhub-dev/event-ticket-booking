@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic[email]
+bcrypt
+pyjwt
+pytest
+pytest-cov
+httpx
