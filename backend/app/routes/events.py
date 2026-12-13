@@ -11,6 +11,7 @@ from app.services.event_service import (
     EventNotFound,
     EventService
 )
+from datetime import datetime
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -40,6 +41,29 @@ def list_events(
     _: User = Depends(get_current_user)
 ):
     return EventService(db).list_upcoming()
+
+@router.get("/search", response_model=list[EventResponse])
+def search_events(
+    name: str | None = None,
+    venue: str | None = None,
+    category: str | None = None,
+    start_date: datetime | None = None,
+    end_date: datetime | None = None,
+    min_price: float | None = None,
+    max_price: float | None = None,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user)
+):
+    return EventService(db).search(
+        name=name,
+        venue=venue,
+        category=category,
+        start_date=start_date,
+        end_date=end_date,
+        min_price=min_price,
+        max_price=max_price
+    )
+
 
 
 @router.put("/{event_id}", response_model=EventResponse)

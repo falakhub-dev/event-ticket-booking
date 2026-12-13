@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.core.clock import utc_now
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventUpdate
-
+from datetime import datetime
 
 class DuplicateEventCode(Exception):
     pass
@@ -49,6 +49,45 @@ class EventService:
             .order_by(Event.date_time)
             .all()
         )
+
+    
+    def search(
+        self,
+        name: str | None = None,
+        venue: str | None = None,
+        category: str | None = None,
+        start_date: datetime | None = None,
+        end_date: datetime | None = None,
+        min_price: float | None = None,
+        max_price: float | None = None,
+    ) -> list[Event]:
+        query = self.db.query(Event).filter(
+            Event.date_time > utc_now()
+        )
+
+        if name:
+            query = query.filter(Event.name.ilike(f"%{name}%"))
+
+        if venue:
+            query = query.filter(Event.venue.ilike(f"%{venue}%"))
+
+        if category:
+            query = query.filter(Event.category == category)
+
+        if start_date:
+            query = query.filter(Event.date_time >= start_date)
+
+        if end_date:
+            query = query.filter(Event.date_time <= end_date)
+
+        if min_price is not None:
+            query = query.filter(Event.ticket_price >= min_price)
+
+        if max_price is not None:
+            query = query.filter(Event.ticket_price <= max_price)
+
+        return query.order_by(Event.date_time).all()
+
 
     def get(self, event_id: int) -> Event:
         event = self.db.get(Event, event_id)
