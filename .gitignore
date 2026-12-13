@@ -1,9 +1,30 @@
 
+# Python
 venv/
+.venv/
 __pycache__/
-*.db
-.env
-node_modules/
+*.py[cod]
 .pytest_cache/
 .coverage
 htmlcov/
+
+# Database
+*.db
+*.sqlite3
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Node / React
+node_modules/
+dist/
+.vite/
+
+# Local admin setup script
+/backend/make_admin.py
+
+# Editors
+.vscode/
+.idea/
