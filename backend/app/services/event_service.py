@@ -1,13 +1,15 @@
-
 from sqlalchemy.orm import Session
 
+from app.core.clock import utc_now
 from app.models.event import Event
-from app.schemas.event import EventCreate
+from app.schemas.event import EventCreate, EventUpdate
 
 
 class DuplicateEventCode(Exception):
     pass
 
+class EventNotFound(Exception):
+    pass
 
 class EventService:
     def __init__(self, db: Session):
@@ -38,3 +40,49 @@ class EventService:
 
         if query.first():
             raise DuplicateEventCode()
+
+    
+    def list_upcoming(self) -> list[Event]:
+        return (
+            self.db.query(Event)
+            .filter(Event.date_time > utc_now())
+            .order_by(Event.date_time)
+            .all()
+        )
+
+    def get(self, event_id: int) -> Event:
+        event = self.db.get(Event, event_id)
+
+        if event is None:
+            raise EventNotFound()
+
+        return event
+
+    def update(self, event_id: int, data: EventUpdate) -> Event:
+        event = self.get(event_id)
+
+        changes = data.model_dump(
+            exclude_unset=True,
+            exclude_none=True
+        )
+
+        if "event_code" in changes:
+            self._ensure_code_is_unique(
+                changes["event_code"],
+                exclude_id=event_id
+            )
+
+        for field, value in changes.items():
+            setattr(event, field, value)
+
+        self.db.commit()
+        self.db.refresh(event)
+
+        return event
+
+    def delete(self, event_id: int) -> None:
+        event = self.get(event_id)
+
+        self.db.delete(event)
+        self.db.commit()
+   
