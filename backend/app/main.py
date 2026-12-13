@@ -11,6 +11,7 @@ Base.metadata.create_all(bind=engine)
 
 app.include_router(auth.router)
 app.include_router(bookings.router)
+app.include_router(bookings.bookings_router)
 app.include_router(events.router)
 
 
