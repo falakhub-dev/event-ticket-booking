@@ -1,17 +1,23 @@
 
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.core.deps import get_current_user, require_admin
 from app.database import get_db
 from app.models.user import User
-from app.schemas.event import EventCreate, EventResponse, EventUpdate
+from app.schemas.event import (
+    AddSeatsRequest,
+    EventCreate,
+    EventResponse,
+    EventUpdate
+)
 from app.services.event_service import (
     DuplicateEventCode,
     EventNotFound,
     EventService
 )
-from datetime import datetime
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -42,6 +48,7 @@ def list_events(
 ):
     return EventService(db).list_upcoming()
 
+
 @router.get("/search", response_model=list[EventResponse])
 def search_events(
     name: str | None = None,
@@ -64,6 +71,27 @@ def search_events(
         max_price=max_price
     )
 
+
+@router.post(
+    "/{event_id}/add-seats",
+    response_model=EventResponse
+)
+def add_event_seats(
+    event_id: int,
+    data: AddSeatsRequest,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_admin)
+):
+    try:
+        return EventService(db).add_seats(
+            event_id=event_id,
+            seats=data.seats
+        )
+    except EventNotFound:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Event not found"
+        )
 
 
 @router.put("/{event_id}", response_model=EventResponse)

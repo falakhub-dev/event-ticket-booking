@@ -184,7 +184,6 @@ def test_delete_missing_event_returns_404(client, admin_headers):
 
 def test_search_events_requires_login(client):
     res = client.get("/api/events/search?name=Sufi")
-
     assert res.status_code == 401
 
 
@@ -288,11 +287,15 @@ def test_search_events_by_date_range(client, admin_headers):
     assert len(res.json()) == 1
     assert res.json()[0]["event_code"] == "CONF-001"
 
+
+# Add Seats tests
+
+
 def test_admin_can_add_seats(client, admin_headers):
-    event = create_test_event(client, admin_headers).json()
+    event = create_event(client, admin_headers).json()
 
     res = client.post(
-        f"/api/events/{event['id']}/add-seats",
+        f"{EVENTS_URL}/{event['id']}/add-seats",
         json={"seats": 50},
         headers=admin_headers
     )
@@ -304,10 +307,10 @@ def test_admin_can_add_seats(client, admin_headers):
 def test_regular_user_cannot_add_seats(
     client, admin_headers, user_headers
 ):
-    event = create_test_event(client, admin_headers).json()
+    event = create_event(client, admin_headers).json()
 
     res = client.post(
-        f"/api/events/{event['id']}/add-seats",
+        f"{EVENTS_URL}/{event['id']}/add-seats",
         json={"seats": 50},
         headers=user_headers
     )
@@ -318,10 +321,10 @@ def test_regular_user_cannot_add_seats(
 def test_unauthenticated_user_cannot_add_seats(
     client, admin_headers
 ):
-    event = create_test_event(client, admin_headers).json()
+    event = create_event(client, admin_headers).json()
 
     res = client.post(
-        f"/api/events/{event['id']}/add-seats",
+        f"{EVENTS_URL}/{event['id']}/add-seats",
         json={"seats": 50}
     )
 
@@ -329,10 +332,10 @@ def test_unauthenticated_user_cannot_add_seats(
 
 
 def test_admin_cannot_add_zero_seats(client, admin_headers):
-    event = create_test_event(client, admin_headers).json()
+    event = create_event(client, admin_headers).json()
 
     res = client.post(
-        f"/api/events/{event['id']}/add-seats",
+        f"{EVENTS_URL}/{event['id']}/add-seats",
         json={"seats": 0},
         headers=admin_headers
     )
@@ -344,7 +347,7 @@ def test_add_seats_returns_404_for_missing_event(
     client, admin_headers
 ):
     res = client.post(
-        "/api/events/9999/add-seats",
+        f"{EVENTS_URL}/9999/add-seats",
         json={"seats": 50},
         headers=admin_headers
     )

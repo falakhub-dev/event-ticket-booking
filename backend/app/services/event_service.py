@@ -1,15 +1,20 @@
+
+from datetime import datetime
+
 from sqlalchemy.orm import Session
 
 from app.core.clock import utc_now
 from app.models.event import Event
 from app.schemas.event import EventCreate, EventUpdate
-from datetime import datetime
+
 
 class DuplicateEventCode(Exception):
     pass
 
+
 class EventNotFound(Exception):
     pass
+
 
 class EventService:
     def __init__(self, db: Session):
@@ -41,7 +46,6 @@ class EventService:
         if query.first():
             raise DuplicateEventCode()
 
-    
     def list_upcoming(self) -> list[Event]:
         return (
             self.db.query(Event)
@@ -50,7 +54,6 @@ class EventService:
             .all()
         )
 
-    
     def search(
         self,
         name: str | None = None,
@@ -88,7 +91,6 @@ class EventService:
 
         return query.order_by(Event.date_time).all()
 
-
     def get(self, event_id: int) -> Event:
         event = self.db.get(Event, event_id)
 
@@ -124,4 +126,13 @@ class EventService:
 
         self.db.delete(event)
         self.db.commit()
-   
+
+    def add_seats(self, event_id: int, seats: int) -> Event:
+        event = self.get(event_id)
+
+        event.seats_available += seats
+
+        self.db.commit()
+        self.db.refresh(event)
+
+        return event

@@ -2,7 +2,13 @@
 from datetime import datetime
 from enum import Enum
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StrictInt,
+    field_validator
+)
 
 from app.core.clock import to_naive_utc
 
@@ -67,3 +73,7 @@ class EventUpdate(BaseModel):
         cls, value: datetime | None
     ) -> datetime | None:
         return to_naive_utc(value) if value else value
+
+
+class AddSeatsRequest(BaseModel):
+    seats: StrictInt = Field(ge=1)
