@@ -180,3 +180,110 @@ def test_delete_missing_event_returns_404(client, admin_headers):
     )
 
     assert res.status_code == 404
+
+
+def test_search_events_requires_login(client):
+    res = client.get("/api/events/search?name=Sufi")
+
+    assert res.status_code == 401
+
+
+def test_search_events_by_name(client, admin_headers):
+    create_event(client, admin_headers)
+    create_event(
+        client,
+        admin_headers,
+        event_code="CONF-001",
+        name="Python Conference",
+        category="conference"
+    )
+
+    res = client.get(
+        "/api/events/search?name=Sufi",
+        headers=admin_headers
+    )
+
+    assert res.status_code == 200
+    assert len(res.json()) == 1
+    assert res.json()[0]["name"] == "Sufi Night Live"
+
+
+def test_search_events_by_venue(client, admin_headers):
+    create_event(client, admin_headers)
+    create_event(
+        client,
+        admin_headers,
+        event_code="CONF-001",
+        name="Tech Conference",
+        venue="Delhi Convention Centre",
+        category="conference"
+    )
+
+    res = client.get(
+        "/api/events/search?venue=Ahmedabad",
+        headers=admin_headers
+    )
+
+    assert res.status_code == 200
+    assert len(res.json()) == 1
+    assert res.json()[0]["venue"] == "Ahmedabad Arena"
+
+
+def test_search_events_by_category(client, admin_headers):
+    create_event(client, admin_headers)
+    create_event(
+        client,
+        admin_headers,
+        event_code="CONF-001",
+        name="Tech Conference",
+        category="conference"
+    )
+
+    res = client.get(
+        "/api/events/search?category=conference",
+        headers=admin_headers
+    )
+
+    assert res.status_code == 200
+    assert len(res.json()) == 1
+    assert res.json()[0]["category"] == "conference"
+
+
+def test_search_events_by_price_range(client, admin_headers):
+    create_event(client, admin_headers)
+    create_event(
+        client,
+        admin_headers,
+        event_code="CONF-001",
+        ticket_price=500,
+        category="conference"
+    )
+
+    res = client.get(
+        "/api/events/search?min_price=100&max_price=1000",
+        headers=admin_headers
+    )
+
+    assert res.status_code == 200
+    assert len(res.json()) == 1
+    assert res.json()[0]["ticket_price"] == 500
+
+
+def test_search_events_by_date_range(client, admin_headers):
+    create_event(client, admin_headers)
+    create_event(
+        client,
+        admin_headers,
+        event_code="CONF-001",
+        date_time="2030-06-15T18:00:00",
+        category="conference"
+    )
+
+    res = client.get(
+        "/api/events/search?start_date=2030-06-01T00:00:00&end_date=2030-06-30T23:59:59",
+        headers=admin_headers
+    )
+
+    assert res.status_code == 200
+    assert len(res.json()) == 1
+    assert res.json()[0]["event_code"] == "CONF-001"
